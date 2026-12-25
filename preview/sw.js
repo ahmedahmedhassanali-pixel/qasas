@@ -1,4 +1,4 @@
-const CACHE = 'qasas-v2';
+const CACHE = 'qasas-v3';
 const ASSETS = [
   './',
   'index.html',
@@ -16,7 +16,7 @@ const ASSETS = [
   'fonts/cairo-latin-700.woff2',
   'fonts/cairo-latin-900.woff2',
   'fonts/amiri-arabic-400.woff2',
-  'fonts/amiri-quran-arabic.woff2'
+  'fonts/scheherazade-arabic-400.woff2'
 ];
 
 self.addEventListener('install', (e) => {

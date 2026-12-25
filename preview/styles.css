@@ -4,9 +4,9 @@
 @font-face{font-family:'Cairo';src:url('fonts/cairo-latin-400.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Cairo';src:url('fonts/cairo-latin-700.woff2') format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:'Cairo';src:url('fonts/cairo-latin-900.woff2') format('woff2');font-weight:900;font-display:swap}
+@font-face{font-family:'Scheherazade New';src:url('fonts/scheherazade-arabic-400.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFF}
 @font-face{font-family:'Amiri';src:url('fonts/amiri-arabic-400.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E,U+2010-2011}
 @font-face{font-family:'Amiri';src:url('fonts/amiri-arabic-700.woff2') format('woff2');font-weight:700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E,U+2010-2011}
-@font-face{font-family:'Amiri Quran';src:url('fonts/amiri-quran-arabic.woff2') format('woff2');font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+FB50-FDFF,U+FE70-FEFF}
 
 :root{
   --cream:#FAF4E6;
@@ -98,7 +98,8 @@ button{font-family:inherit;border:0;background:none;cursor:pointer;color:inherit
 .chips{
   position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:15;
   display:flex;gap:8px;overflow-x:auto;padding:8px 16px 10px;
-  background:linear-gradient(#FAF4E6 78%,rgba(250,244,230,0));
+  background:var(--cream);
+  border-bottom:1px solid rgba(220,194,124,.45);
   scrollbar-width:none;-ms-overflow-style:none;
 }
 .chips::-webkit-scrollbar{display:none}
@@ -126,7 +127,7 @@ button{font-family:inherit;border:0;background:none;cursor:pointer;color:inherit
   padding:14px 14px 12px;box-shadow:var(--shadow);
 }
 .ayah{
-  font-family:'Amiri Quran','Amiri',serif;font-size:20px;line-height:2.35;color:#16263A;
+  font-family:'Scheherazade New','Amiri',serif;font-size:21.5px;line-height:2.15;color:#16263A;
   margin:0 0 10px;display:block;
 }
 .ayah:last-child{margin-bottom:0}
