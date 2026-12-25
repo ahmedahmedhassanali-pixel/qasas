@@ -147,7 +147,17 @@
     return null;
   }
 
+  function nativeSpeak(text, done) {
+    try {
+      if (!(window.AndroidTTS && window.AndroidTTS.ready && window.AndroidTTS.ready())) return false;
+      window.__onTtsEnd = function () { window.__onTtsEnd = null; done(); };
+      window.AndroidTTS.speak(text);
+      return true;
+    } catch (e) { return false; }
+  }
+
   function stopAudio() {
+    try { if (window.AndroidTTS && window.AndroidTTS.stop) window.AndroidTTS.stop(); } catch (e) {}
     if (synth) { try { synth.cancel(); } catch (e) {} }
     audio.playing = false;
     audio.utter = null;
@@ -168,8 +178,7 @@
     u.lang = v ? v.lang : 'ar-SA';
     u.rate = 0.95;
     u.pitch = 1;
-    u.onend = function () {
-      if (audio.utter !== u) return;
+    var afterEnd = function () {
       var p = prophet(audio.prophetId);
       var idx = chapterIndex(audio.prophetId, audio.chapterId);
       audio.utter = null;
@@ -180,6 +189,15 @@
         gotoChapter(p.id, next.id, false);
         playChapter(p.id, next.id);
       }
+    };
+    if (nativeSpeak(speechText(ch), afterEnd)) {
+      audio.prophetId = pid; audio.chapterId = cid; audio.playing = true; audio.mode = 'prophet';
+      renderAudioState();
+      return;
+    }
+    u.onend = function () {
+      if (audio.utter !== u) return;
+      afterEnd();
     };
     u.onerror = function () {
       if (audio.utter !== u) return;
@@ -200,6 +218,12 @@
     text = text.replace(/[\u06D6-\u06ED\u08D3-\u08FF\u0670\u06E5\u06E6]/g, '')
       .replace(/\u0671/g, '\u0627').replace(/\u0640/g, '').replace(/\s+/g, ' ').trim();
     try { synth.cancel(); } catch (e) {}
+    var done = function () { audio.utter = null; audio.playing = false; renderAudioState(); };
+    if (nativeSpeak(text, done)) {
+      audio.playing = true; audio.mode = 'surah'; audio.surah = n;
+      renderAudioState();
+      return;
+    }
     var u = new SpeechSynthesisUtterance(text);
     var v = pickVoice();
     if (v) u.voice = v;
@@ -286,6 +310,8 @@
     btnBack.hidden = !opts.back;
     var inQuran = opts.view === 'quran' || opts.view === 'surah';
     btnSearch.hidden = opts.view === 'search' || inQuran;
+    var bi = document.getElementById('btn-info');
+    if (bi) bi.hidden = opts.view !== 'home';
     btnFav.hidden = opts.view === 'favs' || inQuran;
   }
 
@@ -487,6 +513,26 @@
     renderAudioState();
   }
 
+  function renderAbout() {
+    var h = '<div class="about">' +
+      '<div class="ab-title">قصص الأنبياء</div>' +
+      '<div class="ab-ver">الإصدار ١.٢</div>' +
+      '<div class="ab-block"><div class="ab-h">نص القرآن</div>' +
+        '<p>الرسم العثماني من <b>Tanzil Quran Text</b> — حقوق ٢٠٠٧–٢٠٢١ مشروع تنزيل، رخصة المشاع الإبداعي النسب ٣.٠ (CC BY 3.0). النص منقول كما هو بدون تعديل.</p>' +
+        '<a class="ab-link" href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></div>' +
+      '<div class="ab-block"><div class="ab-h">التفسير</div>' +
+        '<p>التفسير الميسر وتفسير ابن كثير من موارد <b>Quran.com / Quranic Universal Library</b>. تفسير ابن كثير نص كلاسيكي لابن كثير (ت ٧٧٤هـ).</p>' +
+        '<a class="ab-link" href="https://quran.com" target="_blank" rel="noopener">quran.com</a></div>' +
+      '<div class="ab-block"><div class="ab-h">الأحاديث</div>' +
+        '<p>من صحيح البخاري، وكل حديث مذكور معه رقمه في الصحيح.</p></div>' +
+      '<div class="ab-block"><div class="ab-h">الصوت</div>' +
+        '<p>الصوت بصوت الجهاز نفسه (تحويل نص إلى كلام). الأبلكيشن مافيهوش ملفات تلاوة مسجّلة.</p></div>' +
+      '<div class="ab-block"><div class="ab-h">الخطوط</div>' +
+        '<p>Cairo و Amiri و Scheherazade New — رخصة الخطوط المفتوحة (SIL OFL).</p></div>' +
+      '</div>';
+    view.innerHTML = h;
+  }
+
   function renderFavs() {
     var items = [];
     favs.forEach(function (cid) {
@@ -546,6 +592,11 @@
         stopAudio();
         renderQuranList();
       }
+    } else if (parts[0] === 'about') {
+      current = { view: 'about', pid: null, cid: null };
+      setBar({ title: 'عن الأبلكيشن', back: true, small: true, view: 'about' });
+      stopAudio();
+      renderAbout();
     } else if (parts[0] === 'favs') {
       current = { view: 'favs', pid: null, cid: null };
       setBar({ title: 'المفضلة', back: true, small: true, view: 'favs' });
@@ -612,6 +663,8 @@
 
   btnSearch.addEventListener('click', function () { location.hash = '#/search'; });
   btnFav.addEventListener('click', function () { location.hash = '#/favs'; });
+  var btnInfo = document.getElementById('btn-info');
+  if (btnInfo) btnInfo.addEventListener('click', function () { location.hash = '#/about'; });
 
   var scrollTick = false;
   window.addEventListener('scroll', function () {
@@ -645,6 +698,13 @@
   if (synth && synth.onvoiceschanged !== undefined) {
     synth.onvoiceschanged = function () { /* voices ready */ };
   }
+
+  window.__canBack = function () {
+    return !!(current.view && current.view !== 'home');
+  };
+  window.__goBack = function () {
+    if (history.length > 1) history.back(); else location.hash = '#/';
+  };
 
   route();
 
