@@ -252,6 +252,8 @@
     }
     renderAudioState();
     if (cid) {
+      var activeChip = document.querySelector('.chip.active');
+      if (activeChip) { try { activeChip.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
       var target = document.getElementById('ch-' + cid);
       if (target) {
         var top = target.getBoundingClientRect().top + window.pageYOffset - 66;
@@ -407,6 +409,32 @@
 
   btnSearch.addEventListener('click', function () { location.hash = '#/search'; });
   btnFav.addEventListener('click', function () { location.hash = '#/favs'; });
+
+  var scrollTick = false;
+  window.addEventListener('scroll', function () {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(function () {
+      scrollTick = false;
+      if (current.view !== 'prophet' || audio.playing) return;
+      var best = null, bestD = 1e9;
+      document.querySelectorAll('.chapter').forEach(function (sec) {
+        var r = sec.getBoundingClientRect();
+        if (r.bottom < 120) return;
+        var d = Math.abs(r.top - 96);
+        if (d < bestD) { bestD = d; best = sec; }
+      });
+      if (!best) return;
+      var cid = best.getAttribute('data-cid');
+      if (cid && audio.chapterId !== cid) {
+        audio.chapterId = cid;
+        renderAudioState();
+        document.querySelectorAll('.chip').forEach(function (c) {
+          c.classList.toggle('active', c.getAttribute('data-cid') === cid);
+        });
+      }
+    });
+  }, { passive: true });
 
   window.addEventListener('hashchange', route);
   window.addEventListener('pagehide', function () { if (synth) { try { synth.cancel(); } catch (e) {} } });
