@@ -332,6 +332,13 @@
       h += '<button class="chip' + (ch.id === cid ? ' active' : '') + '" data-act="jump" data-cid="' + ch.id + '">' + esc(ch.title) + '</button>';
     });
     h += '</div>';
+    if (p.hadith && p.hadith.length) {
+      p.hadith.forEach(function (hd) {
+        h += '<div class="hadith"><div class="h-label">حديث</div>' +
+          '<p class="h-text">' + esc(hd.t) + '</p>' +
+          '<div class="h-src">' + esc(hd.src) + '</div></div>';
+      });
+    }
     p.chapters.forEach(function (ch, i) { h += chapterHTML(p, ch, i); });
     h += '</div>';
     view.innerHTML = h;

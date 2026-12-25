@@ -1,4 +1,4 @@
-const CACHE = 'qasas-v6';
+const CACHE = 'qasas-v7';
 const ASSETS = [
   './',
   'index.html',
