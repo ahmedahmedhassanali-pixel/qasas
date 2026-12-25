@@ -1,4 +1,4 @@
-const CACHE = 'qasas-v1';
+const CACHE = 'qasas-v2';
 const ASSETS = [
   './',
   'index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
+  'icons/maskable-512.png',
   'fonts/cairo-arabic-400.woff2',
   'fonts/cairo-arabic-700.woff2',
   'fonts/cairo-arabic-900.woff2',
@@ -15,12 +16,15 @@ const ASSETS = [
   'fonts/cairo-latin-700.woff2',
   'fonts/cairo-latin-900.woff2',
   'fonts/amiri-arabic-400.woff2',
-  'fonts/amiri-arabic-700.woff2',
   'fonts/amiri-quran-arabic.woff2'
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => Promise.all(ASSETS.map((u) => c.add(u).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -35,7 +39,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).catch(() => caches.match('index.html').then((r) => r || caches.match('./')))
+      caches.match('index.html').then((hit) =>
+        fetch(req).catch(() => hit || caches.match('./'))
+      )
     );
     return;
   }
