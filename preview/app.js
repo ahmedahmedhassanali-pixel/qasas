@@ -306,7 +306,7 @@
       h += '<div class="rgroup">الآيات</div>';
       verses.slice(0, 40).forEach(function (r) {
         h += '<button class="rrow" data-act="open-chapter" data-pid="' + r.p.id + '" data-cid="' + r.ch.id + '">' +
-          '<div class="rt">سورة ' + esc(r.ch.surah) + ' · ' + ar(r.v.n) + ' — ' + esc(r.ch.title) + '</div>' +
+          '<div class="rt">سورة ' + esc(r.ch.surah) + ' · ' + ar(r.v.n) + ' · ' + esc(r.ch.title) + '</div>' +
           '<div class="rs q">' + esc(r.v.t) + '</div></button>';
       });
     }
