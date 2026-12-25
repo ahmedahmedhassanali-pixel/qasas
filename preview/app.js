@@ -30,6 +30,52 @@
 
   var STAR = '<svg viewBox="0 0 24 24" width="20" height="20" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z"/></svg>';
 
+  /* ---------------- quran state ---------------- */
+  var quran = { loaded: false, tafsirKind: 'muyassar', surah: null, tafOpen: {}, ibn: {} };
+  try { var tk = localStorage.getItem('qasas.tafsir'); if (tk) quran.tafsirKind = tk; } catch (e) {}
+
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var el = document.createElement('script');
+      el.src = src;
+      el.onload = function () { res(); };
+      el.onerror = function () { rej(new Error('load ' + src)); };
+      document.head.appendChild(el);
+    });
+  }
+
+  function ensureQuran() {
+    if (window.QURAN_DATA) { quran.loaded = true; return Promise.resolve(); }
+    return loadScript('quran.js').then(function () { quran.loaded = true; });
+  }
+
+  function ensureMuyassar() {
+    if (window.TAFSIR_MUYASSAR) return Promise.resolve();
+    return loadScript('tafsir-muyassar.js');
+  }
+
+  function surahName(n) { return window.QURAN_DATA ? window.QURAN_DATA.names[n - 1] : ''; }
+  function surahCount(n) { return window.QURAN_DATA ? window.QURAN_DATA.ayahs[n - 1].length - 1 : 0; }
+  function surahType(n) { return window.QURAN_DATA && window.QURAN_DATA.types[n - 1] ? 'مكية' : 'مدنية'; }
+
+  function tafsirFor(n, a) {
+    if (quran.tafsirKind === 'ibnkathir') {
+      var arr = quran.ibn[n];
+      return arr ? (arr[a - 1] || '') : null;
+    }
+    var t = window.TAFSIR_MUYASSAR;
+    return t && t[n] ? (t[n][a] || '') : '';
+  }
+
+  function loadIbnKathir(n) {
+    var url = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/ar-tafsir-ibn-kathir/' + n + '.json';
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(function (d) {
+        quran.ibn[n] = d.map(function (x) { return (x && x.text) || ''; });
+        return quran.ibn[n];
+      });
+  }
+
   function ar(n) {
     return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; });
   }
@@ -105,6 +151,7 @@
     if (synth) { try { synth.cancel(); } catch (e) {} }
     audio.playing = false;
     audio.utter = null;
+    audio.mode = null;
     renderAudioState();
   }
 
@@ -146,8 +193,38 @@
     renderAudioState();
   }
 
+  function playSurah(n) {
+    if (!synth || !window.QURAN_DATA) return;
+    var ayahs = window.QURAN_DATA.ayahs[n - 1];
+    var text = ayahs.slice(1).map(function (t) { return t; }).join(' . ');
+    text = text.replace(/[\u06D6-\u06ED\u08D3-\u08FF\u0670\u06E5\u06E6]/g, '')
+      .replace(/\u0671/g, '\u0627').replace(/\u0640/g, '').replace(/\s+/g, ' ').trim();
+    try { synth.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(text);
+    var v = pickVoice();
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : 'ar-SA';
+    u.rate = 0.95;
+    u.onend = function () { if (audio.utter !== u) return; audio.utter = null; audio.playing = false; renderAudioState(); };
+    u.onerror = function () { if (audio.utter !== u) return; audio.utter = null; audio.playing = false; renderAudioState(); };
+    audio.utter = u; audio.playing = true; audio.mode = 'surah'; audio.surah = n;
+    synth.speak(u);
+    renderAudioState();
+  }
+
   function renderAudioState() {
     if (!audiobar) return;
+    if (current.view === 'surah') {
+      audiobar.hidden = false;
+      abLabel.textContent = 'سورة ' + surahName(current.surah);
+      var sp = audio.playing && audio.mode === 'surah' && audio.surah === current.surah;
+      abPlay.querySelector('.i-play').hidden = sp;
+      abPlay.querySelector('.i-pause').hidden = !sp;
+      abPlay.setAttribute('aria-label', sp ? 'إيقاف' : 'تشغيل');
+      abPrev.disabled = true;
+      abNext.disabled = true;
+      return;
+    }
     var onProphet = current.pid && current.view === 'prophet';
     audiobar.hidden = !onProphet;
     if (!onProphet) return;
@@ -165,6 +242,11 @@
   }
 
   abPlay.addEventListener('click', function () {
+    if (current.view === 'surah') {
+      if (audio.playing && audio.mode === 'surah' && audio.surah === current.surah) { stopAudio(); return; }
+      playSurah(current.surah);
+      return;
+    }
     if (!current.pid) return;
     var p = prophet(current.pid);
     var cid = audio.chapterId && chapterIndex(current.pid, audio.chapterId) > -1 ? audio.chapterId : (p.chapters[0] && p.chapters[0].id);
@@ -202,12 +284,19 @@
     tbTitle.textContent = opts.title;
     tbTitle.classList.toggle('small', !!opts.small);
     btnBack.hidden = !opts.back;
-    btnSearch.hidden = opts.view === 'search';
-    btnFav.hidden = opts.view === 'favs';
+    var inQuran = opts.view === 'quran' || opts.view === 'surah';
+    btnSearch.hidden = opts.view === 'search' || inQuran;
+    btnFav.hidden = opts.view === 'favs' || inQuran;
   }
 
   function renderHome() {
-    var h = '<div class="home"><div class="grid">';
+    var h = '<div class="home">' +
+      '<button class="qcard" data-act="open-quran">' +
+        '<span class="qi"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v16h5.5A2.5 2.5 0 0 1 20 21.5z"/></svg></span>' +
+        '<span class="qt">القرآن الكريم<span class="qs">١١٤ سورة · مع التفسير</span></span>' +
+        '<span class="qc"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>' +
+      '</button>' +
+      '<div class="grid">';
     D.prophets.forEach(function (p) {
       var len = p.name.replace(/\s/g, '').length;
       var cls = len >= 7 ? ' len7' : (len === 6 ? ' len6' : '');
@@ -314,6 +403,83 @@
     box.innerHTML = h;
   }
 
+  function renderQuranList() {
+    view.innerHTML = '<div class="qsearch"><div class="search-box">' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>' +
+      '<input id="sq" type="search" autocomplete="off" placeholder="ابحث عن سورة" value=""></div></div>' +
+      '<div class="seg">' +
+        '<button data-act="taf-kind" data-kind="muyassar" class="' + (quran.tafsirKind === 'muyassar' ? 'on' : '') + '">التفسير الميسر</button>' +
+        '<button data-act="taf-kind" data-kind="ibnkathir" class="' + (quran.tafsirKind === 'ibnkathir' ? 'on' : '') + '">ابن كثير</button>' +
+      '</div>' +
+      '<div class="slist" id="slist"></div>';
+    var input = document.getElementById('sq');
+    input.addEventListener('input', function () { paintSurahs(input.value); });
+    ensureQuran().then(function () { paintSurahs(''); });
+  }
+
+  function paintSurahs(q) {
+    var box = document.getElementById('slist');
+    if (!box || !window.QURAN_DATA) return;
+    var query = norm(q || '');
+    var h = '';
+    for (var n = 1; n <= 114; n++) {
+      var name = surahName(n);
+      if (query && norm(name).indexOf(query) === -1 && String(n) !== query) continue;
+      h += '<button class="srow" data-act="open-surah" data-n="' + n + '">' +
+        '<span class="sn">' + ar(n) + '</span>' +
+        '<span class="sm"><span class="st">' + esc(name) + '</span>' +
+        '<span class="ss">' + surahType(n) + ' · ' + ar(surahCount(n)) + ' آية</span></span>' +
+        '<span class="sa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>' +
+        '</button>';
+    }
+    box.innerHTML = h || '<div class="empty">مفيش سورة بالاسم ده</div>';
+  }
+
+  function renderSurah(n) {
+    view.innerHTML = '<div class="empty">بيحمّل…</div>';
+    var pre = ensureQuran();
+    if (quran.tafsirKind === 'muyassar') pre = pre.then(ensureMuyassar);
+    pre.then(function () {
+      if (quran.tafsirKind === 'ibnkathir' && !quran.ibn[n]) {
+        paintSurah(n);
+        return;
+      }
+      paintSurah(n);
+    }).catch(function () {
+      view.innerHTML = '<div class="empty">محتاج نت أول مرة</div>';
+    });
+  }
+
+  function paintSurah(n) {
+    if (!window.QURAN_DATA) return;
+    tbTitle.textContent = 'سورة ' + surahName(n);
+    var ayahs = window.QURAN_DATA.ayahs[n - 1];
+    var h = '<div class="surah-page">';
+    if (n !== 1 && n !== 9) h += '<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>';
+    for (var a = 1; a < ayahs.length; a++) {
+      var taf = tafsirFor(n, a);
+      var open = quran.tafOpen[n + ':' + a] !== false;
+      h += '<div class="ayahq" id="ay-' + n + '-' + a + '">' +
+        '<span class="at">' + esc(ayahs[a]) + '<span class="num">' + ar(a) + '</span></span>';
+      if (taf === null) {
+        h += '<div class="tafstate">تفسير ابن كثير للسورة دي محتاج تحميل مرة واحدة.</div>' +
+             '<button class="dlbtn" data-act="dl-ibn" data-n="' + n + '">تحميل تفسير السورة</button>';
+      } else if (taf) {
+        if (open) {
+          h += '<div class="taf">' + esc(taf) + '</div>' +
+               '<button class="tafbtn" data-act="taf-toggle" data-n="' + n + '" data-a="' + a + '">إخفاء التفسير</button>';
+        } else {
+          h += '<button class="tafbtn" data-act="taf-toggle" data-n="' + n + '" data-a="' + a + '">إظهار التفسير</button>';
+        }
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+    view.innerHTML = h;
+    window.scrollTo(0, 0);
+    renderAudioState();
+  }
+
   function renderFavs() {
     var items = [];
     favs.forEach(function (cid) {
@@ -361,6 +527,18 @@
       stopAudio();
       var q = parts[1] ? decodeURIComponent(parts[1]) : '';
       renderSearch(q);
+    } else if (parts[0] === 'quran') {
+      if (parts[1]) {
+        current = { view: 'surah', pid: null, cid: null, surah: parseInt(parts[1], 10) };
+        setBar({ title: 'سورة ' + (window.QURAN_DATA ? surahName(current.surah) : ''), back: true, small: true, view: 'surah' });
+        stopAudio();
+        renderSurah(current.surah);
+      } else {
+        current = { view: 'quran', pid: null, cid: null };
+        setBar({ title: 'القرآن الكريم', back: true, small: true, view: 'quran' });
+        stopAudio();
+        renderQuranList();
+      }
     } else if (parts[0] === 'favs') {
       current = { view: 'favs', pid: null, cid: null };
       setBar({ title: 'المفضلة', back: true, small: true, view: 'favs' });
@@ -390,6 +568,24 @@
       document.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-cid') === cid); });
       var el = document.getElementById('ch-' + cid);
       if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 66, behavior: 'smooth' });
+    } else if (act === 'open-quran') {
+      location.hash = '#/quran';
+    } else if (act === 'open-surah') {
+      location.hash = '#/quran/' + btn.getAttribute('data-n');
+    } else if (act === 'taf-kind') {
+      quran.tafsirKind = btn.getAttribute('data-kind');
+      try { localStorage.setItem('qasas.tafsir', quran.tafsirKind); } catch (e) {}
+      renderQuranList();
+    } else if (act === 'taf-toggle') {
+      var key = btn.getAttribute('data-n') + ':' + btn.getAttribute('data-a');
+      quran.tafOpen[key] = quran.tafOpen[key] === false;
+      paintSurah(parseInt(btn.getAttribute('data-n'), 10));
+    } else if (act === 'dl-ibn') {
+      var sn = parseInt(btn.getAttribute('data-n'), 10);
+      btn.textContent = 'بيحمّل…';
+      btn.disabled = true;
+      loadIbnKathir(sn).then(function () { paintSurah(sn); })
+        .catch(function () { btn.textContent = 'محتاج نت — جرّب تاني'; btn.disabled = false; });
     } else if (act === 'fav') {
       var id = btn.getAttribute('data-cid');
       favToggle(id);

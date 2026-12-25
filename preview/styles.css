@@ -210,3 +210,71 @@ button{font-family:inherit;border:0;background:none;cursor:pointer;color:inherit
   flex:1;min-width:0;color:#F3E7C6;font-weight:700;font-size:13.5px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;
 }
+
+/* ---------- quran ---------- */
+.qcard{
+  display:flex;align-items:center;gap:14px;width:100%;text-align:right;
+  background:var(--navy);border:2px solid var(--gold);border-radius:18px;
+  padding:14px 16px;margin-bottom:24px;box-shadow:0 8px 20px rgba(20,41,74,.16);
+}
+.qcard .qi{
+  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(227,203,136,.14);border:1px solid rgba(227,203,136,.5);color:#F3DFA6;flex:0 0 auto;
+}
+.qcard .qt{flex:1;min-width:0;color:#FBF3DF;font-weight:900;font-size:19px;line-height:1.3;display:flex;flex-direction:column;gap:2px}
+.qcard .qs{color:#C9B98E;font-weight:700;font-size:12px;white-space:nowrap;display:block}
+.qcard .qc{color:#E3CB88;flex:0 0 auto}
+
+.qsearch{padding:12px 16px 6px}
+.qsearch .search-box{padding:9px 14px}
+.slist{padding:6px 16px 40px}
+.srow{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:right;
+  background:var(--paper);border:1px solid #EADFC4;border-radius:14px;
+  padding:10px 12px;margin-bottom:8px;box-shadow:0 2px 8px rgba(20,41,74,.05);
+}
+.srow .sn{
+  flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:var(--cream-2);border:1px solid var(--gold-line);color:var(--navy);
+  font-weight:900;font-size:13px;
+}
+.srow .sm{flex:1;min-width:0}
+.srow .st{display:block;font-weight:900;color:var(--navy);font-size:16px}
+.srow .ss{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:1px}
+.srow .sa{color:#B9A263;flex:0 0 auto}
+
+.seg{display:flex;gap:6px;padding:10px 16px 2px}
+.seg button{
+  flex:1;padding:9px 10px;border-radius:12px;border:1px solid var(--gold-line);
+  background:var(--paper);color:var(--navy);font-weight:700;font-size:13.5px;
+}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#F7E9C4}
+
+.basmala{
+  font-family:'Scheherazade New','Amiri',serif;font-size:24px;text-align:center;
+  color:#16263A;padding:6px 16px 14px;
+}
+.surah-page{padding-bottom:96px}
+.ayahq{scroll-margin-top:70px;padding:0 16px;margin-bottom:18px}
+.ayahq .at{
+  font-family:'Scheherazade New','Amiri',serif;font-size:21.5px;line-height:2.15;color:#16263A;
+  display:block;
+}
+.ayahq .at .num{
+  display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;
+  background:var(--gold);color:#fff;font-family:'Cairo',sans-serif;font-size:11.5px;font-weight:700;
+  vertical-align:middle;margin:0 6px;position:relative;top:-2px;
+}
+.taf{
+  margin-top:8px;background:var(--paper);border:1px solid #EADFC4;border-right:3px solid var(--gold-soft);
+  border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.95;color:#3A4A5C;text-align:justify;
+}
+.tafbtn{
+  display:inline-block;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--muted);
+  border-bottom:1px dashed var(--gold-line);padding-bottom:1px;
+}
+.tafstate{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:8px}
+.dlbtn{
+  display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:9px 14px;border-radius:12px;
+  background:var(--navy);color:#F7E9C4;font-weight:700;font-size:13.5px;
+}
